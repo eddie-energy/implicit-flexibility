@@ -1,7 +1,6 @@
 package energy.eddie.implicitflexibility.transport.tariff;
 
 import energy.eddie.implicitflexibility.interactions.tariff.TariffProviderRegistry;
-import energy.eddie.implicitflexibility.interactions.tariff.TariffQueryExecutor;
 import jakarta.annotation.Nullable;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.mediatype.Affordances;
@@ -21,14 +20,33 @@ public class TariffInformationAffordance {
     }
 
     public Link create(String countryCode) {
-        TariffQueryExecutor repository = registry.getTariffs(countryCode);
-        return Affordances.of(linkTo(methodOn(TariffController.class)
-                                             .query(countryCode, JsonNodeFactory.instance.objectNode()))
-                                      .withRel("tariff-information"))
-                          .afford(HttpMethod.POST)
-                          .withInput(repository.getQueryType())
-                          .withName("query")
-                          .toLink();
+        var repository = registry.getTariffs(countryCode);
+        var controllerLink = linkTo(methodOn(TariffController.class)
+                                            .query(countryCode, JsonNodeFactory.instance.objectNode()))
+                .withRel("tariff-information");
+        var target = Link.of(controllerLink.getHref(), controllerLink.getRel());
+        var queryTemplates = repository.getQueryTemplates();
+
+        if (queryTemplates.isEmpty()) {
+            return target;
+        }
+
+        var iterator = queryTemplates.iterator();
+        var first = iterator.next();
+        var affordance = Affordances.of(target)
+                                    .afford(HttpMethod.POST)
+                                    .withInput(first.queryType())
+                                    .withName(first.name());
+
+        while (iterator.hasNext()) {
+            var template = iterator.next();
+            affordance = affordance
+                    .andAfford(HttpMethod.POST)
+                    .withInput(template.queryType())
+                    .withName(template.name());
+        }
+
+        return affordance.toLink();
     }
 
     public Link generateDiscoveryLink(String name, Class<?> link, @Nullable Class<?> input) {

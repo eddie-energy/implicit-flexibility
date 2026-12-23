@@ -135,7 +135,6 @@
         "description": "Represents a power connection.",
         "properties": {}
       },
-
       "RateType": {
         "type": "string",
         "description": "Represents different types of rates for a product.",
@@ -840,8 +839,8 @@
         "description": "Represents a contract term info for a rated product which is displayed in the result list of a rating request.",
         "properties": {
           "lastDateChange": {
-            "type": "string",
-            "format": "date"
+            "type": "integer",
+            "format": "int64"
           },
           "noMinContractTermBind": {
             "type": "boolean"
