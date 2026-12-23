@@ -2,10 +2,7 @@ package energy.eddie.implicitflexibility.datasource.at.econtrol;
 
 import energy.eddie.datasource.at.econtrol.*;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.config.EControlProperties;
-import energy.eddie.implicitflexibility.datasource.at.econtrol.query.GasProductQuery;
-import energy.eddie.implicitflexibility.datasource.at.econtrol.query.GridOperatorQuery;
-import energy.eddie.implicitflexibility.datasource.at.econtrol.query.PowerProductQuery;
-import energy.eddie.implicitflexibility.datasource.at.econtrol.query.ProductQueryMapper;
+import energy.eddie.implicitflexibility.datasource.at.econtrol.query.*;
 import energy.eddie.implicitflexibility.interactions.exception.DataSourceNotFoundException;
 import energy.eddie.implicitflexibility.interactions.exception.DataSourceServerException;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +16,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.response.DefaultResponseCreator;
 import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -29,8 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 @ExtendWith(MockitoExtension.class)
 class EControlClientTest {
@@ -117,8 +114,8 @@ class EControlClientTest {
         RatePowerProductsRequest request = mock(RatePowerProductsRequest.class);
 
         doReturn(123L).when(query).getBrandId();
-        doReturn(EnergyType.POWER).when(query).getEnergyType();
         doReturn(false).when(query).getSmartMeter();
+        doReturn(EnergyType.POWER).when(request).getEnergyType();
         doReturn(request).when(productQueryMapper).toRateProductsRequest(query);
 
         server.expect(requestTo(BASE_URL + "/brands/123/products/power/search?smartMeter=false"))
@@ -145,8 +142,8 @@ class EControlClientTest {
         RateGasProductsRequest request = mock(RateGasProductsRequest.class);
 
         doReturn(456L).when(query).getBrandId();
-        doReturn(EnergyType.GAS).when(query).getEnergyType();
         doReturn(true).when(query).getSmartMeter();
+        doReturn(EnergyType.GAS).when(request).getEnergyType();
         doReturn(request).when(productQueryMapper).toRateProductsRequest(query);
 
         server.expect(requestTo(BASE_URL + "/brands/456/products/gas/search?smartMeter=true"))
@@ -166,65 +163,71 @@ class EControlClientTest {
     }
 
     @Test
-    void testGetPriceInfo() {
+    void testGetProductInfo() throws IOException {
         // Given
-        server.expect(requestTo(BASE_URL + "/products/product-123/price-info"))
-              .andExpect(method(HttpMethod.GET))
-              .andRespond(withJson("""
-                                           {}
-                                           """));
+        PowerProductQuery query = new PowerProductQuery();
+        query.setEnergyType(EnergyType.POWER);
+
+        getProductQueryMapping();
+
+        String response = new String(
+                Objects.requireNonNull(
+                               getClass().getResourceAsStream(
+                                       "/econtrol/EControl_productsrating.json"))
+                       .readAllBytes(),
+                StandardCharsets.UTF_8
+        );
+
+        server.expect(requestTo(BASE_URL + "/products/power/rate"))
+              .andExpect(method(HttpMethod.POST))
+              .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
 
         // When
-        ProductContractTermInfo result = client.getPriceInfo("product-123");
+        ProductsRating result = client.getProductInfo(query);
 
         // Then
         assertNotNull(result);
+        assertEquals("LINZ NETZ GmbH", result.getGridOperatorName());
+        assertEquals(1, result.getRatedProducts().size());
+        assertEquals("nobile Local",
+                     result.getRatedProducts().getFirst().getProductName());
+
         server.verify();
     }
 
     @Test
-    void testGetContract() {
+    void getProductInfo_NotFoundException() {
         // Given
-        server.expect(requestTo(BASE_URL + "/products/product-123/contract"))
-              .andExpect(method(HttpMethod.GET))
-              .andRespond(withJson("""
-                                           {}
-                                           """));
-
-        // When
-        ProductContractTerm result = client.getContract("product-123");
-
-        // Then
-        assertNotNull(result);
-        server.verify();
-    }
-
-    @Test
-    void getPriceInfo_NotFoundException() {
-        // Given
-        server.expect(requestTo(BASE_URL + "/products/product-123/price-info"))
+        PowerProductQuery query = new PowerProductQuery();
+        query.setEnergyType(EnergyType.POWER);
+        getProductQueryMapping();
+        server.expect(requestTo(BASE_URL + "/products/power/rate"))
               .andRespond(withStatus(NOT_FOUND));
 
         // When
         var exception = assertThrows(DataSourceNotFoundException.class,
-                                     () -> client.getPriceInfo("product-123"));
+                                     () -> client.getProductInfo(query));
 
         // Then
         assertEquals(EControlDataSource.DATA_SOURCE_ID, exception.getDataSourceId());
         assertTrue(Objects.requireNonNull(exception.getMessage()).contains("HTTP 404"));
 
+        verify(productQueryMapper).toRateProductsRequest(any(EControlTariffQuery.class));
         server.verify();
     }
 
     @Test
-    void getPriceInfo_ServerError() {
+    void getProductInfo_ServerError() {
         // Given
-        server.expect(requestTo(BASE_URL + "/products/product-123/price-info"))
+        PowerProductQuery query = new PowerProductQuery();
+        query.setEnergyType(EnergyType.POWER);
+        getProductQueryMapping();
+        server.expect(requestTo(BASE_URL + "/products/power/rate"))
               .andRespond(withServerError());
 
         // When
         var exception = assertThrows(DataSourceServerException.class,
-                                     () -> client.getPriceInfo("product-123"));
+                                     () -> client.getProductInfo(query));
 
         // Then
         assertEquals(EControlDataSource.DATA_SOURCE_ID, exception.getDataSourceId());
@@ -234,7 +237,13 @@ class EControlClientTest {
     }
 
     private static DefaultResponseCreator withJson(String json) {
-        return org.springframework.test.web.client.response.MockRestResponseCreators
-                .withSuccess(json, MediaType.APPLICATION_JSON);
+        return withSuccess(json, MediaType.APPLICATION_JSON);
+    }
+
+    private void getProductQueryMapping() {
+        var request = new RateProductsRequest();
+        doReturn(request)
+                .when(productQueryMapper)
+                .toRateProductsRequest(any(EControlTariffQuery.class));
     }
 }

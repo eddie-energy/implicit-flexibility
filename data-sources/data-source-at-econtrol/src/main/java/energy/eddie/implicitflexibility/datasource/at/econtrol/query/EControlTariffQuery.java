@@ -1,6 +1,19 @@
 package energy.eddie.implicitflexibility.datasource.at.econtrol.query;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import energy.eddie.datasource.at.econtrol.EnergyType;
 
-public record EControlTariffQuery (@NotBlank String productId, @NotNull EControlInformationType informationType) { }
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.EXISTING_PROPERTY,
+        property = "energyType",
+        visible = true
+)
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = PowerProductQuery.class, name = "POWER"),
+        @JsonSubTypes.Type(value = GasProductQuery.class, name = "GAS")
+})
+public interface EControlTariffQuery {
+    EnergyType getEnergyType();
+}

@@ -21,7 +21,9 @@ Defines the application-level interactions and configuration metadata used by th
 
 - `TariffQueryExecutor` defines the country-specific query type and tariff information execution operation.
   Provider-specific implementations translate the framework's incoming request into the external API operations required to retrieve the result.
-  They should include the country code supported, the request type expected by the provider and the operation that executes a tariff information query.
+  They should include the country code supported, the request type expected by the provider, tariff query template(s) to list the supported query structures (optional) and the operation that executes a tariff information query.
+
+- `TariffQueryTemplate` describes an individual query interaction through its name and input type.
 
 - `TariffProviderRegistry` collects tariff information repository implementations and resolves them by country code.
   The shared tariff API uses this registry to locate the appropriate repository for an incoming request.
