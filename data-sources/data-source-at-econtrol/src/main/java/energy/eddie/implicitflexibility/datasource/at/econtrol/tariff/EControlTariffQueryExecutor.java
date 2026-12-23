@@ -1,12 +1,17 @@
 package energy.eddie.implicitflexibility.datasource.at.econtrol.tariff;
 
+import energy.eddie.datasource.at.econtrol.RateGasProductsRequest;
+import energy.eddie.datasource.at.econtrol.RatePowerProductsRequest;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.EControlClient;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.EControlDataSource;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.query.EControlTariffQuery;
 import energy.eddie.implicitflexibility.interactions.tariff.TariffQueryExecutor;
+import energy.eddie.implicitflexibility.interactions.tariff.TariffQueryTemplate;
 import energy.eddie.implicitflexibility.transport.tariff.TariffDiscovery;
 import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -31,12 +36,17 @@ public class EControlTariffQueryExecutor implements TariffQueryExecutor, TariffD
     }
 
     @Override
+    public List<TariffQueryTemplate> getQueryTemplates() {
+        return List.of(
+                new TariffQueryTemplate("power", RatePowerProductsRequest.class),
+                new TariffQueryTemplate("gas", RateGasProductsRequest.class)
+        );
+    }
+
+    @Override
     public Object execute(Object query) {
         EControlTariffQuery eControlQuery = (EControlTariffQuery) query;
-        return switch (eControlQuery.informationType()) {
-            case CONTRACT -> client.getContract(eControlQuery.productId());
-            case PRICE_INFO -> client.getPriceInfo(eControlQuery.productId());
-        };
+        return client.getProductInfo(eControlQuery);
     }
 
     @Override

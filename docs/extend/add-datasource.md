@@ -179,6 +179,19 @@ The `execute(Object query)` method receives the typed query object after the fra
 
 Other providers can use different query fields, operations, and response models.
 
+If there are different request structures for different tariff types (e.g., power and gas), implement the following method and list the request types along with the template name as follows:
+
+```java
+
+@Override
+public List<TariffQueryTemplate> getQueryTemplates() {
+    return List.of(
+            new TariffQueryTemplate("power", ExamplePowerRequest.class),
+            new TariffQueryTemplate("gas", ExampleGasRequest.class)
+    );
+}
+```
+
 ## 6. Implement tariff discovery (Optional)
 
 The framework's tariff retrieval mechanism is separate from the optional discovery capability.

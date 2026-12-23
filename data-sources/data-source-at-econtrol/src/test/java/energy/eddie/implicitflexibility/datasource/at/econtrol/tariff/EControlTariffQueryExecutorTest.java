@@ -1,17 +1,14 @@
 package energy.eddie.implicitflexibility.datasource.at.econtrol.tariff;
 
-import energy.eddie.datasource.at.econtrol.ProductContractTerm;
-import energy.eddie.datasource.at.econtrol.ProductContractTermInfo;
+import energy.eddie.datasource.at.econtrol.ProductsRating;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.EControlClient;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.EControlDataSource;
-import energy.eddie.implicitflexibility.datasource.at.econtrol.query.EControlInformationType;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.query.EControlTariffQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.hateoas.Link;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -29,7 +26,7 @@ class EControlTariffQueryExecutorTest {
     @Test
     void testGetCountryCode() {
         // Given / When
-        String result = repository.getCountryCode();
+        var result = repository.getCountryCode();
 
         // Then
         assertEquals(EControlDataSource.COUNTRY_CODE, result);
@@ -38,54 +35,31 @@ class EControlTariffQueryExecutorTest {
     @Test
     void testGetQueryType() {
         // Given / When
-        Class<?> result = repository.getQueryType();
+        var result = repository.getQueryType();
 
         // Then
         assertEquals(EControlTariffQuery.class, result);
     }
 
     @Test
-    void testExecuteContractQuery() {
+    void testExecuteProductInfoQuery() {
         // Given
-        String productId = "product-123";
-        EControlTariffQuery query = mock(EControlTariffQuery.class);
-        ProductContractTerm expectedResult = mock(ProductContractTerm.class);
-
-        when(query.informationType()).thenReturn(EControlInformationType.CONTRACT);
-        when(query.productId()).thenReturn(productId);
-        when(client.getContract(productId)).thenReturn(expectedResult);
+        var query = mock(EControlTariffQuery.class);
+        var expectedResult = mock(ProductsRating.class);
 
         // When
+        when(client.getProductInfo(query)).thenReturn(expectedResult);
         Object result = repository.execute(query);
 
         // Then
         assertSame(expectedResult, result);
-        verify(client).getContract(productId);
-    }
-
-    @Test
-    void testExecutePriceInfoQuery() {
-        // Given
-        String productId = "product-123";
-        EControlTariffQuery query = mock(EControlTariffQuery.class);
-        ProductContractTermInfo expectedResult = mock(ProductContractTermInfo.class);
-
-        when(query.informationType()).thenReturn(EControlInformationType.PRICE_INFO);
-        when(query.productId()).thenReturn(productId);
-        when(client.getPriceInfo(productId)).thenReturn(expectedResult);
-
-        // When
-        Object result = repository.execute(query);
-
-        // Then
-        assertSame(expectedResult, result);
-        verify(client).getPriceInfo(productId);
+        verify(client).getProductInfo(query);
     }
 
     @Test
     void testGetDiscoveryLink() {
         // Given / When
-        Link result = repository.getDiscoveryLink();
+        var result = repository.getDiscoveryLink();
 
         // Then
         assertEquals("discovery", result.getRel().value());
