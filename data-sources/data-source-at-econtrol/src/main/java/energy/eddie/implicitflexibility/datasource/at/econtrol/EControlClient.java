@@ -2,6 +2,7 @@ package energy.eddie.implicitflexibility.datasource.at.econtrol;
 
 import energy.eddie.datasource.at.econtrol.*;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.config.EControlProperties;
+import energy.eddie.implicitflexibility.datasource.at.econtrol.query.EControlTariffQuery;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.query.GridOperatorQuery;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.query.ProductQuery;
 import energy.eddie.implicitflexibility.datasource.at.econtrol.query.ProductQueryMapper;
@@ -59,11 +60,11 @@ public class EControlClient {
     }
 
     public CurrentProductData findProducts(ProductQuery query) {
+        RateProductsRequest requestPayload = productQueryMapper.toRateProductsRequest(query);
         Map<String, Object> uriVariables = Map.of(
                 "brandId", query.getBrandId(),
-                "energyType", query.getEnergyType().name().toLowerCase(Locale.ROOT),
+                "energyType", requestPayload.getEnergyType().name().toLowerCase(Locale.ROOT),
                 "smartMeter", query.getSmartMeter());
-        RateProductsRequest requestPayload = productQueryMapper.toRateProductsRequest(query);
 
         return restClient.post()
                          .uri("/brands/{brandId}/products/{energyType}/search?smartMeter={smartMeter}",
@@ -75,17 +76,12 @@ public class EControlClient {
                          });
     }
 
-    public ProductContractTermInfo getPriceInfo(String productId) {
-        return restClient.get()
-                         .uri("/products/{productId}/price-info", productId)
+    public ProductsRating getProductInfo(EControlTariffQuery query) {
+        var energyType = query.getEnergyType().name().toLowerCase(Locale.ROOT);
+        return restClient.post()
+                         .uri("/products/{energyType}/rate", energyType)
+                         .body(productQueryMapper.toRateProductsRequest(query))
                          .retrieve()
-                         .requiredBody(ProductContractTermInfo.class);
-    }
-
-    public ProductContractTerm getContract(String productId) {
-        return restClient.get()
-                         .uri("/products/{productId}/contract", productId)
-                         .retrieve()
-                         .requiredBody(ProductContractTerm.class);
+                         .requiredBody(ProductsRating.class);
     }
 }

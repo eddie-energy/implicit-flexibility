@@ -15,7 +15,7 @@ public class ProductQueryMapper {
         this.objectMapper = objectMapper;
     }
 
-    public RateProductsRequest toRateProductsRequest(ProductQuery query) {
+    public RateProductsRequest toRateProductsRequest(Object query) {
         return switch (query) {
             case PowerProductQuery power -> objectMapper.convertValue(power, RatePowerProductsRequest.class);
             case GasProductQuery gas -> objectMapper.convertValue(gas, RateGasProductsRequest.class);

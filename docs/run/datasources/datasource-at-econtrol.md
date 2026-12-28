@@ -22,10 +22,9 @@ The E-Control implementation provides a step-by-step discovery workflow that all
 The workflow consists of the following steps:
 
 1. Discover available grid operators.
-2. Discover brands associated with a selected grid operator.
-3. Discover products for the selected grid operator and brand.
-4. Select a product and obtain its product identifier.
-5. Retrieve the requested tariff information.
+2. Discover brands associated with a selected grid operator (optional).
+3. Discover products for the selected grid operator and brand (optional).
+4. Retrieve the requested tariff information based on the grid operator and energy type.
 
 The discovery process uses country-specific endpoints. For Austria, the following endpoints are supported for tariff discovery in addition to `/countries/AT/tariffs`.
 
@@ -134,7 +133,7 @@ Each returned grid operator should be presented with its identifying information
 
 The client uses the selected grid operator in the next discovery request.
 
-### Step 2: Discover brands
+### Step 2: Discover brands (optional)
 
 **Endpoint:** `POST /countries/AT/tariffs/discovery/brands`
 
@@ -311,7 +310,7 @@ The client should retain the selected brand's identifier and provide it, togethe
 
 The exact field names and response structure depend on the E-Control query and response types used by the implementation.
 
-### Step 3: Discover products
+### Step 3: Discover products (optional)
 
 **Endpoint:** `POST /countries/AT/tariffs/discovery/products`
 
@@ -362,29 +361,218 @@ Content-Type: application/json
     ...
   ],
   "_templates": {
-    "query": {
+    "gas": {
       "method": "POST",
       "properties": [
         {
-          "name": "informationType",
+          "name": "comparisonOptions"
+        },
+        {
+          "name": "customerGroup",
           "options": {
             "inline": [
-              "CONTRACT",
-              "PRICE_INFO"
+              "HOME",
+              "BUSINESS",
+              "HOME_BUSINESS"
             ]
           },
-          "readOnly": true,
           "required": true
         },
         {
-          "name": "productId",
-          "readOnly": true,
-          "regex": "^(?=\\s*\\S).*$",
+          "name": "energyType",
+          "options": {
+            "inline": [
+              "POWER",
+              "GAS"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "gasRequestOptions",
+          "required": true
+        },
+        {
+          "name": "gridAreaId",
           "required": true,
-          "type": "text"
+          "type": "number"
+        },
+        {
+          "name": "gridOperatorId",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "includeSwitchingDiscounts"
+        },
+        {
+          "name": "membership",
+          "type": "number"
+        },
+        {
+          "name": "moveHome"
+        },
+        {
+          "name": "priceView",
+          "options": {
+            "inline": [
+              "EUR_PER_YEAR",
+              "CENT_PER_YEAR",
+              "ENERGY_PRICE",
+              "SPOT_MARKET_MARGIN",
+              "SPOT_MARKET_BREAKDOWN"
+            ]
+          }
+        },
+        {
+          "name": "rateRequestDate",
+          "type": "date"
+        },
+        {
+          "name": "rcSearchMode",
+          "options": {
+            "inline": [
+              "STANDARD",
+              "PREVIEW",
+              "EVALUATION",
+              "WIDGET"
+            ]
+          }
+        },
+        {
+          "name": "referencePeriod",
+          "options": {
+            "inline": [
+              "ONE_YEAR",
+              "TWO_YEARS",
+              "THREE_YEARS"
+            ]
+          }
+        },
+        {
+          "name": "requirements"
+        },
+        {
+          "name": "supplierId",
+          "type": "number"
+        },
+        {
+          "name": "zipCode",
+          "required": true,
+          "type": "number"
         }
-      ],
-      "target": "http://localhost:8080/countries/AT/tariffs"
+      ]
+    },
+    "power": {
+      "method": "POST",
+      "properties": [
+        {
+          "name": "comparisonOptions"
+        },
+        {
+          "name": "customerGroup",
+          "options": {
+            "inline": [
+              "HOME",
+              "BUSINESS",
+              "HOME_BUSINESS"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "energyType",
+          "options": {
+            "inline": [
+              "POWER",
+              "GAS"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "feedInRequestOptions"
+        },
+        {
+          "name": "firstMeterOptions",
+          "required": true
+        },
+        {
+          "name": "gridAreaId",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "gridOperatorId",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "includeFeedInOptions"
+        },
+        {
+          "name": "includeSwitchingDiscounts"
+        },
+        {
+          "name": "membership",
+          "type": "number"
+        },
+        {
+          "name": "moveHome"
+        },
+        {
+          "name": "priceView",
+          "options": {
+            "inline": [
+              "EUR_PER_YEAR",
+              "CENT_PER_YEAR",
+              "ENERGY_PRICE",
+              "SPOT_MARKET_MARGIN",
+              "SPOT_MARKET_BREAKDOWN"
+            ]
+          }
+        },
+        {
+          "name": "rateRequestDate",
+          "type": "date"
+        },
+        {
+          "name": "rcSearchMode",
+          "options": {
+            "inline": [
+              "STANDARD",
+              "PREVIEW",
+              "EVALUATION",
+              "WIDGET"
+            ]
+          }
+        },
+        {
+          "name": "referencePeriod",
+          "options": {
+            "inline": [
+              "ONE_YEAR",
+              "TWO_YEARS",
+              "THREE_YEARS"
+            ]
+          }
+        },
+        {
+          "name": "requirements"
+        },
+        {
+          "name": "secondMeterOptions"
+        },
+        {
+          "name": "supplierId",
+          "type": "number"
+        },
+        {
+          "name": "zipCode",
+          "required": true,
+          "type": "number"
+        }
+      ]
     }
   }
 }
@@ -392,7 +580,8 @@ Content-Type: application/json
 
 </details>
 
-The client selects a product from the returned results and retains its identifier for the next step.
+The result can be used to get tariffs compared to a specific product.
+This can be done by selecting a product identifier for the next step.
 
 ## Tariff Query
 
@@ -400,33 +589,346 @@ The client selects a product from the returned results and retains its identifie
 
 Finally, the client submits an `EControlTariffQuery` to request the desired tariff information.
 
-The query contains two fields:
+There are two query templates:
 
-| Field             | Description                                                              |
-|-------------------|--------------------------------------------------------------------------|
-| `productId`       | Identifier of the selected E-Control product.                            |
-| `informationType` | Specifies which type of tariff information the client wants to retrieve. |
+| Query   | Description                              |
+|---------|------------------------------------------|
+| `power` | Retrieve gas tariff information.         |
+| `gas`   | Retrieve electricity tariff information. |
 
-The `informationType` field supports the following values:
+### Gas Query Template
 
-| Value        | Description                                             | Result                                                             |
-|--------------|---------------------------------------------------------|--------------------------------------------------------------------|
-| `CONTRACT`   | Requests contract information for the selected product. | The result of the E-Control contract retrieval operation.          |
-| `PRICE_INFO` | Requests price information for the selected product.    | The result of the E-Control price-information retrieval operation. |
+| Property                    | Type                                                   | Required |
+|-----------------------------|--------------------------------------------------------|----------|
+| `comparisonOptions`         | Object                                                 | No       |
+| `customerGroup`             | Enum (see [Shared Enumerations](#shared-enumerations)) | Yes      |
+| `energyType`                | Enum (see [Shared Enumerations](#shared-enumerations)) | Yes      |
+| `gasRequestOptions`         | Object                                                 | Yes      |
+| `gridAreaId`                | Number                                                 | Yes      |
+| `gridOperatorId`            | Number                                                 | Yes      |
+| `includeSwitchingDiscounts` | Boolean                                                | No       |
+| `membership`                | Number                                                 | No       |
+| `moveHome`                  | Boolean                                                | No       |
+| `priceView`                 | Enum (see [Shared Enumerations](#shared-enumerations)) | No       |
+| `rateRequestDate`           | Date                                                   | No       |
+| `rcSearchMode`              | Enum (see [Shared Enumerations](#shared-enumerations)) | No       |
+| `referencePeriod`           | Enum (see [Shared Enumerations](#shared-enumerations)) | No       |
+| `requirements`              | Object                                                 | No       |
+| `supplierId`                | Number                                                 | No       |
+| `zipCode`                   | Number                                                 | Yes      |
 
-The returned result depends on the selected information type and the corresponding E-Control API response.
+### Power Query Template
 
-#### Request schema
+| Property                    | Type                                                   | Required |
+|-----------------------------|--------------------------------------------------------|----------|
+| `comparisonOptions`         | Object                                                 | No       |
+| `customerGroup`             | Enum (see [Shared Enumerations](#shared-enumerations)) | Yes      |
+| `energyType`                | Enum (see [Shared Enumerations](#shared-enumerations)) | Yes      |
+| `feedInRequestOptions`      | Object                                                 | No       |
+| `firstMeterOptions`         | Object                                                 | Yes      |
+| `gridAreaId`                | Number                                                 | Yes      |
+| `gridOperatorId`            | Number                                                 | Yes      |
+| `includeFeedInOptions`      | Boolean                                                | No       |
+| `includeSwitchingDiscounts` | Boolean                                                | No       |
+| `membership`                | Number                                                 | No       |
+| `moveHome`                  | Boolean                                                | No       |
+| `priceView`                 | Enum (see [Shared Enumerations](#shared-enumerations)) | No       |
+| `rateRequestDate`           | Date                                                   | No       |
+| `rcSearchMode`              | Enum (see [Shared Enumerations](#shared-enumerations)) | No       |
+| `referencePeriod`           | Enum (see [Shared Enumerations](#shared-enumerations)) | No       |
+| `requirements`              | Object                                                 | No       |
+| `secondMeterOptions`        | Object                                                 | No       |
+| `supplierId`                | Number                                                 | No       |
+| `zipCode`                   | Number                                                 | Yes      |
 
-The `EControlTariffQuery` request is represented in JSON as follows:
+### Shared Enumerations
+
+The following enumeration values are available in both query templates:
+
+| Property          | Allowed values                                                                                 |
+|-------------------|------------------------------------------------------------------------------------------------|
+| `customerGroup`   | `HOME`, `BUSINESS`, `HOME_BUSINESS`                                                            |
+| `energyType`      | `POWER`, `GAS`                                                                                 |
+| `priceView`       | `EUR_PER_YEAR`, `CENT_PER_YEAR`, `ENERGY_PRICE`, `SPOT_MARKET_MARGIN`, `SPOT_MARKET_BREAKDOWN` |
+| `rcSearchMode`    | `STANDARD`, `PREVIEW`, `EVALUATION`, `WIDGET`                                                  |
+| `referencePeriod` | `ONE_YEAR`, `TWO_YEARS`, `THREE_YEARS`                                                         |
+
+The returned result depends on the selected energy type and the corresponding E-Control API response.
+
+**Example request**
 
 ```json
 {
-  "informationType": "CONTRACT",
-  "productId": "PRODUCT_ID"
+  "customerGroup": "HOME",
+  "energyType": "POWER",
+  "zipCode": 4040,
+  "gridOperatorId": 14951,
+  "gridAreaId": 301,
+  "moveHome": false,
+  "includeSwitchingDiscounts": true,
+  "firstMeterOptions": {
+    "standardConsumption": 1,
+    "smartMeterRequestOptions": {
+      "smartMeterSearch": false,
+      "loadProfileUpload": false
+    }
+  },
+  "comparisonOptions": {
+    "brandId": "6251",
+    "manualEntry": false
+  },
+  "priceView": "EUR_PER_YEAR",
+  "referencePeriod": "ONE_YEAR",
+  "searchPriceModel": "CLASSIC"
 }
 ```
 
-`PRODUCT_ID` is a placeholder and must be replaced with the identifier obtained during product discovery.
+**Example response**
 
-The server then retrieves contract information for the specified product and returns the result to the client.
+<details>
+<summary>🔍 Click to expand JSON response</summary>
+
+```json
+{
+  "gridOperatorName": "LINZ NETZ GmbH",
+  "maxSaving": null,
+  "annualRateRange": {
+    "from": 15083.11,
+    "to": 25644.45
+  },
+  "rateProductsRequest": {
+    "rateRequestDate": null,
+    "supplierId": null,
+    "rcSearchMode": null,
+    "customerGroup": "HOME",
+    "energyType": "POWER",
+    "zipCode": 4040,
+    "gridOperatorId": 14951,
+    "gridAreaId": 301,
+    "includeSwitchingDiscounts": true,
+    "moveHome": false,
+    "requirements": [],
+    "membership": null,
+    "comparisonOptions": {
+      "brandId": 6251,
+      "mainProductId": null,
+      "mainProductAssociationId": null,
+      "additionalProductId": null,
+      "additionalProductAssociationId": null,
+      "feedInProductId": null,
+      "feedInProductAssociationId": null,
+      "productName": null,
+      "manualEntry": false,
+      "mainBaseRate": null,
+      "mainEnergyRate": null
+    },
+    "priceView": "EUR_PER_YEAR",
+    "referencePeriod": "ONE_YEAR",
+    "firstMeterOptions": {
+      "productType": "MAIN",
+      "energyOutput": null,
+      "consumptionType": "NORM_POWER_STANDARD",
+      "powerConnectionType": null,
+      "rateZoningType": "STANDARD",
+      "standardConsumption": 1,
+      "highConsumption": null,
+      "lowConsumption": null,
+      "summerConsumption": null,
+      "winterConsumption": null,
+      "summerHighConsumption": null,
+      "summerLowConsumption": null,
+      "winterHighConsumption": null,
+      "winterLowConsumption": null,
+      "loadprofile": "H0",
+      "smartMeterRequestOptions": {
+        "smartMeterSearch": false,
+        "loadProfileId": null,
+        "loadProfileName": null,
+        "loadEmobilityProfileId": null,
+        "loadEmobilityProfileName": null,
+        "emobilityConsumption": null,
+        "consumptionType": null,
+        "calculatedValues": null,
+        "detailedValues": null,
+        "loadProfileUpload": false,
+        "lastUploadDate": null,
+        "rateZoningTypes": null
+      }
+    },
+    "secondMeterOptions": null,
+    "includeFeedInOptions": null,
+    "feedInRequestOptions": null,
+    "searchPriceModel": "CLASSIC"
+  },
+  "ratedProducts": [
+    {
+      "id": 1273014,
+      "associationId": 183655,
+      "productType": "MAIN",
+      "productName": "nobile Local",
+      "brandId": 90003,
+      "brandName": "nobile",
+      "annualGrossRate": 15083.10840,
+      "annualSaving": 0,
+      "annualRising": 0,
+      "averageTotalPriceInCentKWh": 0,
+      "averageEnergyPriceInCentKWh": 0,
+      "baseRateWithTax": 0,
+      "averageEnergyOutputRateInCentKW": 0,
+      "calculatedProductEnergyCosts": {
+        "energyRateNetSum": 2024.88,
+        "energyRateTotal": 20.88,
+        "baseRate": 2004,
+        "energyOutputRate": 0,
+        "discountNetSum": 0,
+        "calculatedDiscount": [],
+        "productFeeNetSum": 0,
+        "calculatedFees": [],
+        "totalNetSum": 2024.88,
+        "taxRate": 0.20,
+        "tax": 404.9760,
+        "totalGrossSum": 2429.8560,
+        "complexPrice": null
+      },
+      "calculatedGridCosts": {
+        "gridCostsNetSum": 8262.057,
+        "gridBaseRate": 5400,
+        "gridUsageRate": 5.57,
+        "gridLossRate": 0.487,
+        "meterRateNetSum": 2856,
+        "gridFeeNetSum": 2282.32,
+        "calculatedFees": [
+          {
+            "id": 71002,
+            "name": "Elektrizitätsabgabe",
+            "value": 0.1,
+            "appliedToEnergyRate": false,
+            "proportionalRate": 0,
+            "partSumsOfAppliedToTheProportionalFee": 0
+          },
+          {
+            "id": 70052,
+            "name": "Erneuerbaren-Förderbeitrag",
+            "value": 380.22,
+            "appliedToEnergyRate": false,
+            "proportionalRate": 0,
+            "partSumsOfAppliedToTheProportionalFee": 0
+          },
+          {
+            "id": 62952,
+            "name": "Erneuerbaren-Förderpauschale",
+            "value": 1902,
+            "appliedToEnergyRate": false,
+            "proportionalRate": 0,
+            "partSumsOfAppliedToTheProportionalFee": 0
+          }
+        ],
+        "totalNetSum": 10544.377,
+        "taxRate": 0.20,
+        "governmentSubvention": 0,
+        "tax": 2108.87540,
+        "totalGrossSum": 12653.25240,
+        "measurementMode": "UNMETERED"
+      },
+      "additionalProduct": null,
+      "comparison": false,
+      "contractTermInfo": {
+        "priceGuaranteeType": "GUARANTEE",
+        "lastDateChange": 1794351600000,
+        "priceGuaranteeUntil": null,
+        "priceGuaranteeMonths": 12,
+        "priceAdjustment": null,
+        "spotMarketPriceAdjustment": null,
+        "stockExchangeIndex": null,
+        "priceCap": false,
+        "noMinContractTermBind": false
+      },
+      "changeLink": {
+        "link": "https://nobile-energy.typeform.com/to/jQhevt98",
+        "linkLabel": null
+      },
+      "productProperties": [
+        {
+          "type": "product",
+          "version": null,
+          "modifiedTs": null,
+          "modifiedBy": null,
+          "id": 2001,
+          "propName": "SEPARATED_ACCOUNT",
+          "defaultPropName": "Nur getrennte Rechnung",
+          "ordering": 2,
+          "adminType": null,
+          "gas": false,
+          "power": false,
+          "tooltipName": null,
+          "defaultTooltip": "Getrennte Rechnung: Bei diesem Produkt erhalten Sie für die Energiekosten eine eigene Rechnung vom Lieferanten, während Ihnen die Netzkosten direkt vom Netzbetreiber in Rechnung gestellt werden. An der behördlich festgelegten Höhe der Netzkosten ändert sich dadurch nichts.",
+          "iconOrdering": 9,
+          "iconData": "far fa-copy",
+          "iconColor": "#0066A9",
+          "spotMarketRelevant": false,
+          "classicRelevant": false,
+          "spotMarketFeedInRelevant": false,
+          "classicFeedInRelevant": false
+        },
+        {
+          "type": "product",
+          "version": null,
+          "modifiedTs": null,
+          "modifiedBy": null,
+          "id": 601,
+          "propName": "ONLINE_PRODUCT",
+          "defaultPropName": "Online - Produkt",
+          "ordering": 0,
+          "adminType": null,
+          "gas": false,
+          "power": false,
+          "tooltipName": null,
+          "defaultTooltip": "Für dieses Produkt müssen Sie einen Internetzugang und eine E-Mail-Adresse haben. Die Kommunikation mit dem Anbieter erfolgt ausschließlich elektronisch.",
+          "iconOrdering": 14,
+          "iconData": "fa fa-at",
+          "iconColor": "#3798c3",
+          "spotMarketRelevant": false,
+          "classicRelevant": false,
+          "spotMarketFeedInRelevant": false,
+          "classicFeedInRelevant": false
+        },
+        {
+          "type": "product",
+          "version": null,
+          "modifiedTs": null,
+          "modifiedBy": null,
+          "id": 701,
+          "propName": "CERTIFIED_GREEN_POWER",
+          "defaultPropName": "Ökostrom",
+          "ordering": 3,
+          "adminType": null,
+          "gas": false,
+          "power": false,
+          "tooltipName": null,
+          "defaultTooltip": "Der Lieferant gibt an, dass der Strom für dieses Produkt zu 100% aus erneuerbaren Energiequellen stammt.",
+          "iconOrdering": 3,
+          "iconData": "fab fa-envira",
+          "iconColor": "#63aa31",
+          "spotMarketRelevant": false,
+          "classicRelevant": false,
+          "spotMarketFeedInRelevant": false,
+          "classicFeedInRelevant": false
+        }
+      ],
+      "versionState": "ONLINE",
+      "energySources": null,
+      "producingCountryAustria": false,
+      "rateZoningType": "STANDARD",
+      "membershipId": null,
+      "requirementIds": [],
+      "combinationType": null,
+      "supplierName": "nobile energy AT GmbH"
+    },
+    ...
+  ]
+}
+```
+
+</details>
+
+The server then retrieves information including price details of available products and returns the result to the client.

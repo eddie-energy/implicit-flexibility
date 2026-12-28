@@ -2,7 +2,6 @@ package energy.eddie.implicitflexibility.datasource.at.econtrol.query;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import energy.eddie.datasource.at.econtrol.EnergyType;
 
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -16,6 +15,6 @@ import energy.eddie.datasource.at.econtrol.EnergyType;
 })
 public interface ProductQuery {
     long getBrandId();
+
     boolean getSmartMeter();
-    EnergyType getEnergyType();
 }

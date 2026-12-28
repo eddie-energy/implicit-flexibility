@@ -2,7 +2,7 @@ package energy.eddie.implicitflexibility.datasource.at.econtrol.query;
 
 import energy.eddie.datasource.at.econtrol.RateGasProductsRequest;
 
-public class GasProductQuery extends RateGasProductsRequest implements ProductQuery {
+public class GasProductQuery extends RateGasProductsRequest implements EControlTariffQuery, ProductQuery {
 
     private long brandId;
     private boolean smartMeter = false;
